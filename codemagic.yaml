@@ -1,12 +1,10 @@
-# Codemagic CI/CD — Build Stillpoint for Google Play (Android .aab/.apk) & App Store (iOS .ipa)
+# Codemagic CI/CD — Build Stillpoint for Google Play (Signed .aab + .jks + .apk) & iOS (.ipa)
 workflows:
   stillpoint-android-release:
-    name: Stillpoint Android Release (.aab & .apk)
+    name: Stillpoint Android Release (Signed .aab & .apk)
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
-      android_signing:
-        - stillpoint_keystore
       node: 20
       java: 17
     scripts:
@@ -14,8 +12,27 @@ workflows:
         script: |
           npm install
           npm run cap:sync
-      - name: Build Android App Bundle (.aab) and Test APK (.apk)
+      - name: Ensure valid Java JKS Keystore & Build Signed Android Bundle (.aab)
         script: |
+          set -e
+          mkdir -p keystore_out
+          if [ -z "$CM_KEYSTORE_PATH" ]; then
+            echo "Generating official Java JKS keystore for Google Play..."
+            keytool -genkeypair -v \
+              -storetype JKS \
+              -keystore "$CM_BUILD_DIR/keystore_out/stillpoint-play.jks" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias stillpoint \
+              -storepass "Stillpoint2026!" \
+              -keypass "Stillpoint2026!" \
+              -dname "CN=Stillpoint, O=Stillpoint Games, C=UZ"
+            export CM_KEYSTORE_PATH="$CM_BUILD_DIR/keystore_out/stillpoint-play.jks"
+            export CM_KEYSTORE_PASSWORD="Stillpoint2026!"
+            export CM_KEY_ALIAS="stillpoint"
+            export CM_KEY_PASSWORD="Stillpoint2026!"
+          fi
           cd android
           chmod +x gradlew
           ./gradlew bundleRelease
@@ -23,6 +40,7 @@ workflows:
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/apk/debug/*.apk
+      - keystore_out/*.jks
 
   stillpoint-ios-release:
     name: Stillpoint iOS Release (.ipa)
