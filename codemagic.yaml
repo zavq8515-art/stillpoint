@@ -1,0 +1,46 @@
+# Codemagic CI/CD — Build Stillpoint for Google Play (Android .aab) & App Store (iOS .ipa) from Windows!
+workflows:
+  stillpoint-android-release:
+    name: Stillpoint Android Release (.aab)
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      node: 20
+      java: 17
+    scripts:
+      - name: Install dependencies & sync Capacitor Android
+        script: |
+          npm install
+          npm run cap:sync
+      - name: Build Android App Bundle (.aab)
+        script: |
+          cd android
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/apk/release/*.apk
+
+  stillpoint-ios-release:
+    name: Stillpoint iOS Release (.ipa)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies & sync Capacitor iOS
+        script: |
+          npm install
+          npm run cap:sync
+      - name: Install CocoaPods
+        script: |
+          cd ios/App
+          pod install
+      - name: Build iOS Archive
+        script: |
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa

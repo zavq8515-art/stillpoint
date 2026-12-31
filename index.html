@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stillpoint — 4 Worlds, 40 Levels</title>
+  <link rel="icon" type="image/jpeg" href="assets/icon.jpg" />
+  <link rel="apple-touch-icon" href="assets/icon.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e2742" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+  <div class="studio-backdrop">
+    <div class="phone-frame" id="phoneFrame">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Top Minimal HUD -->
+      <header class="hud-top" id="hudTop">
+        <button class="icon-btn" id="btnMenu" title="Menyu" aria-label="Menyu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="5" y1="7" x2="19" y2="7"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <line x1="5" y1="17" x2="19" y2="17"></line>
+          </svg>
+        </button>
+
+        <!-- Golden Progress / Balance Ring -->
+        <div class="balance-ring-wrap" id="balanceRingWrap">
+          <svg class="balance-ring" viewBox="0 0 64 64">
+            <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="32" cy="32" r="26"></circle>
+          </svg>
+          <div class="ring-label" id="ringLabel">1-1</div>
+        </div>
+
+        <div class="hud-right">
+          <button class="icon-btn" id="btnSound" title="Ovoz" aria-label="Ovoz">
+            <svg id="iconSoundOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="iconSoundOff" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- World / Chapter Indicator -->
+      <div class="chapter-pill" id="chapterPill">1-dunyo • Qayiq Muvozanati</div>
+
+      <!-- Subtle Toast Message -->
+      <div class="toast hidden" id="toast"></div>
+
+      <!-- Bottom Frosted-Glass Tray -->
+      <footer class="hud-bottom" id="hudBottom">
+        <div class="action-row">
+          <button class="pill-btn" id="btnRotate" title="Burish (R)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+            </svg>
+            <span id="lblRotate">Burish</span>
+          </button>
+
+          <button class="pill-btn accent" id="btnUndo" title="Qaytarish (Z)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6"></path>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+            </svg>
+            <span id="lblUndo">Qaytarish</span>
+          </button>
+
+          <button class="pill-btn" id="btnRestart" title="Qayta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span id="lblRestart">Qayta</span>
+          </button>
+        </div>
+
+        <div class="tray-glass">
+          <div class="tray-label" id="trayLabel">Navbatdagi buyumlar</div>
+          <div class="tray-slots" id="traySlots"></div>
+        </div>
+      </footer>
+
+      <!-- 1. Registration & Language Selection Overlay -->
+      <div class="overlay" id="overlayRegister">
+        <div class="overlay-card">
+          <div class="brand-badge" id="regBadge">4 DUNYO • 40 BOSQICH</div>
+          <h1 class="brand-title">STILLPOINT</h1>
+          <p class="overlay-sub" id="regSub">Tilni tanlang va o'yinchi ismingizni kiriting:</p>
+
+          <div class="lang-switcher" id="regLangSwitcher">
+            <button class="lang-btn active" data-lang="uz">🇺🇿 O'zbek</button>
+            <button class="lang-btn" data-lang="en">🇬🇧 English</button>
+            <button class="lang-btn" data-lang="ru">🇷🇺 Русский</button>
+          </div>
+
+          <input
+            type="text"
+            class="name-input"
+            id="inputPlayerName"
+            maxlength="18"
+            placeholder="Ismingiz (masalan, Sardor)"
+          />
+
+          <button class="primary-btn" id="btnRegisterGo" style="margin-bottom: 0;">Ro'yxatdan o'tish va Boshlash</button>
+        </div>
+      </div>
+
+      <!-- 2. Home / 4-World Progression Overlay -->
+      <div class="overlay hidden" id="overlayStart">
+        <div class="overlay-card wide">
+          <div class="brand-badge" id="startBadge">4 DUNYO • 40 BOSQICH</div>
+          <h2 class="overlay-title" id="startWelcome">Salom!</h2>
+          <p class="brand-sub" id="startSub">
+            Har bir dunyo 10 ta bosqichdan iborat. Keyingi dunyoni ochish uchun 10-bosqichni yakunlang.
+          </p>
+          <div class="world-cards" id="startWorldCards">
+            <button class="world-card w1" data-world="0">
+              <span class="w-icon">⛵</span>
+              <span class="w-title" data-i18n="w1Title">1. Qayiq Muvozanati</span>
+              <span class="w-desc" data-i18n="w1Desc">Fizika Balans • 1–10</span>
+            </button>
+            <button class="world-card w2" data-world="1">
+              <span class="w-icon">🔮</span>
+              <span class="w-title" data-i18n="w2Title">2. Nur Labirinti</span>
+              <span class="w-desc" data-i18n="w2Desc">Optik Oynalar • 11–20</span>
+            </button>
+            <button class="world-card w3" data-world="2">
+              <span class="w-icon">🦋</span>
+              <span class="w-title" data-i18n="w3Title">3. Uchqun Parvozi</span>
+              <span class="w-desc" data-i18n="w3Desc">Tezkor Arkada • 21–30</span>
+            </button>
+            <button class="world-card w4" data-world="3">
+              <span class="w-icon">🧭</span>
+              <span class="w-title" data-i18n="w4Title">4. Qadimiy Qulf</span>
+              <span class="w-desc" data-i18n="w4Desc">Mexanik Sir • 31–40</span>
+            </button>
+          </div>
+          <button class="secondary-btn" id="btnEndless">∞ Cheksiz Minora rejimi</button>
+        </div>
+      </div>
+
+      <!-- 3. Level Complete Overlay -->
+      <div class="overlay hidden" id="overlayWin">
+        <div class="overlay-card">
+          <div class="stars-row" id="winStars">★ ★ ★</div>
+          <h2 class="overlay-title" id="winTitle">Mukammal!</h2>
+          <p class="overlay-sub" id="winDesc">Bosqich muvaffaqiyatli yakunlandi.</p>
+          <button class="primary-btn" id="btnNextLevel">Keyingi bosqich</button>
+          <button class="secondary-btn" id="btnReplayWin">Qayta o'ynash</button>
+        </div>
+      </div>
+
+      <!-- 4. Fail Overlay (Watch Short Ad to Continue OR Restart Free) -->
+      <div class="overlay hidden" id="overlayFail">
+        <div class="overlay-card">
+          <div class="fail-icon" id="failIcon">🌊</div>
+          <h2 class="overlay-title" id="failTitle">O'yin to'xtadi</h2>
+          <p class="overlay-sub" id="failDesc">Davom etish uchun qisqa reklama ko'ring yoki boshidan boshlang.</p>
+          <button class="primary-btn" id="btnWatchAd">🎬 Qisqa reklama ko'rib davom etish (5s)</button>
+          <button class="secondary-btn" id="btnRetryFail">🔄 O'yinni boshidan boshlash (Bepul)</button>
+        </div>
+      </div>
+
+      <!-- 5. Short 5-Second Rewarded Ad Modal -->
+      <div class="overlay hidden" id="overlayAd">
+        <div class="overlay-card">
+          <div class="brand-badge">REWARDED AD • 5S</div>
+          <div class="ad-visual">
+            <div class="ad-spark">✨</div>
+            <h3 id="adTitle">Qisqa Reklama</h3>
+            <p id="adSub">Stillpoint • Halol va bepul o'yin (Reklamasiz: $0.99)</p>
+          </div>
+          <div class="ad-progress-track">
+            <div class="ad-progress-bar" id="adProgressBar"></div>
+          </div>
+          <button class="primary-btn" id="btnAdClaim" disabled style="margin-bottom: 0;">Mukofotga qoldi: 5 soniya...</button>
+        </div>
+      </div>
+
+      <!-- 6. Menu / Worlds / Language Settings Overlay -->
+      <div class="overlay hidden" id="overlayMenu">
+        <div class="overlay-card wide">
+          <h2 class="overlay-title" id="menuTitle">Dunyolar va Sozlamalar</h2>
+          <p class="overlay-sub" id="menuSub">Bosqich: 0/40</p>
+
+          <div class="lang-switcher" id="menuLangSwitcher">
+            <button class="lang-btn" data-lang="uz">🇺🇿 O'zbek</button>
+            <button class="lang-btn" data-lang="en">🇬🇧 English</button>
+            <button class="lang-btn" data-lang="ru">🇷🇺 Русский</button>
+          </div>
+
+          <div class="world-cards" id="menuWorldCards">
+            <button class="world-card w1" data-world="0">
+              <span class="w-icon">⛵</span>
+              <span class="w-title" data-i18n="w1Title">1. Qayiq Muvozanati</span>
+              <span class="w-desc" data-i18n="w1Desc">Fizika Balans • 1–10</span>
+            </button>
+            <button class="world-card w2" data-world="1">
+              <span class="w-icon">🔮</span>
+              <span class="w-title" data-i18n="w2Title">2. Nur Labirinti</span>
+              <span class="w-desc" data-i18n="w2Desc">Optik Oynalar • 11–20</span>
+            </button>
+            <button class="world-card w3" data-world="2">
+              <span class="w-icon">🦋</span>
+              <span class="w-title" data-i18n="w3Title">3. Uchqun Parvozi</span>
+              <span class="w-desc" data-i18n="w3Desc">Tezkor Arkada • 21–30</span>
+            </button>
+            <button class="world-card w4" data-world="3">
+              <span class="w-icon">🧭</span>
+              <span class="w-title" data-i18n="w4Title">4. Qadimiy Qulf</span>
+              <span class="w-desc" data-i18n="w4Desc">Mexanik Sir • 31–40</span>
+            </button>
+          </div>
+
+          <button class="secondary-btn" id="btnDemoUnlock" style="margin-bottom: 8px;">🔒 Test rejimi: Barcha dunyolarni ochish</button>
+          <button class="secondary-btn" id="btnMenuEndless" style="margin-bottom: 8px;">∞ Cheksiz Minora</button>
+          <button class="primary-btn" id="btnResume" style="margin-bottom: 0;">Davom etish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="ads_iap_bridge.js"></script>
+  <script src="audio.js"></script>
+  <script src="items.js"></script>
+  <script src="modes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

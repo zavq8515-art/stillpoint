@@ -1,0 +1,21 @@
+{
+  "name": "stillpoint-mobile",
+  "version": "1.0.0",
+  "description": "Stillpoint — 4 Worlds, 40 Levels 2.5D Miniature Mobile Game (Android & iOS)",
+  "scripts": {
+    "dev": "python -m http.server 8765",
+    "prepare:web": "node scripts/prepare-web.js",
+    "cap:sync": "node scripts/prepare-web.js && npx cap sync",
+    "cap:android": "npx cap open android",
+    "cap:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor-community/admob": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  }
+}
